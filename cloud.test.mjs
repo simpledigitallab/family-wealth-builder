@@ -69,6 +69,7 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
  cloud.init();
  await tick();
  assert.equal(env.getWrites(),0,'sign-in must not create a cloud version');
+ assert.equal(env.elements.syncLatest.disabled,false,'Sync latest is available while signed in');
  assert.match(env.elements.cloudStatus.textContent,/up to date/);
  env.listeners['fwb:changed']();
  await tick();

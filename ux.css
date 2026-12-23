@@ -1,0 +1,27 @@
+.account-toggle{white-space:nowrap}
+.quick-actions{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.quick-actions .pill{margin-left:auto}
+.account-panel{padding-top:18px}
+.account-panel>p{margin-top:0}
+.account-panel .head h2{margin-bottom:0}
+main{display:flex;flex-direction:column}
+.intro{order:-4}
+.quick-actions{order:-3}
+#cloudStatus{order:-2}
+.account-panel{order:-1}
+@media(max-width:740px){
+  .intro{padding:12px 0 8px;align-items:center}
+  .intro h1{font-size:clamp(24px,6vw,34px);letter-spacing:-1px;margin:4px 0}
+  .intro p{font-size:12px;margin:4px 0}
+  .intro .eyebrow{font-size:9px}
+  .intro .account-toggle{padding:8px 10px;min-height:38px}
+  .quick-actions{margin-bottom:8px}
+  .quick-actions button{flex:1}
+  .quick-actions .pill{font-size:10px;padding:7px 9px}
+  .card{padding-top:15px}
+  .hero{padding:17px 19px}
+  .total{margin:4px 0;font-size:clamp(32px,9vw,46px)}
+  .metrics{margin-top:8px}
+  .metrics div{padding:9px 8px}
+  .tip{margin:9px 0 0;padding:9px 11px;font-size:12px}
+}

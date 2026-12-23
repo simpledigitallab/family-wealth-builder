@@ -44,6 +44,7 @@ export function createCloud(app){
   $('accountLive').hidden=!active;
   $('historyBlock').hidden=!active;
   $('emailLabel').textContent=user?.email||'';
+  $('syncLatest').disabled=!active||!configured;
  }
  async function history(){
   if(!user||!navigator.onLine)return;

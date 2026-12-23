@@ -1,6 +1,7 @@
 import {DEFAULT,GROUPS,CHILD_ICONS,uid,createChild,fresh,normalize,sanitize,project,last} from './model.js';
 import {createCloud} from './cloud.js';
 const $=id=>document.getElementById(id),KEY='fwb.family.v1';
+const uxStyles=document.createElement('link');uxStyles.rel='stylesheet';uxStyles.href='./ux.css';document.head.append(uxStyles);
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Number.isFinite(n)?n:0);
 const short=n=>Math.abs(n)>=1e9?'$'+(n/1e9).toFixed(1)+'B':Math.abs(n)>=1e6?'$'+(n/1e6).toFixed(1)+'M':Math.abs(n)>=1e3?'$'+(n/1e3).toFixed(0)+'K':money(n);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -98,3 +99,4 @@ if('serviceWorker'in navigator){
   });
 }
 render();const cloud=createCloud({get:()=>JSON.parse(JSON.stringify(state)),replace,saveLocal,isDirty:()=>dirty!==savedRevision,isDefault:()=>state.children.length===1&&state.children[0].name==='My child'&&state.children[0].scenarios.length===1&&JSON.stringify(state.children[0].scenarios[0].values)===JSON.stringify(DEFAULT),getRevision:()=>dirty});cloud.init();$('saveChanges').onclick=cloud.save;
+$('accountToggle').onclick=()=>{const panel=$('accountPanel'),open=panel.hidden;panel.hidden=!open;$('accountToggle').setAttribute('aria-expanded',String(open));$('accountToggle').querySelector('span').textContent=open?'⌃':'⌄';};
