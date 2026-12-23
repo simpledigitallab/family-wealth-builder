@@ -41,7 +41,7 @@ function showIconPicker(childId){
   const panel=document.createElement('section');
   Object.assign(panel.style,{width:'min(440px,100%)',maxHeight:'85vh',overflowY:'auto',background:'#fff',color:'#172b43',borderRadius:'20px',padding:'22px',boxShadow:'0 20px 70px rgba(0,0,0,.25)'});
   const heading=document.createElement('h2');heading.textContent=`Choose ${target.name}'s icon`;heading.style.margin='0 0 6px';
-  const hint=document.createElement('p');hint.textContent='Choose an emoji for this child's profile. Your choice is saved with the profile.';hint.style.cssText='margin:0 0 16px;color:#65758a;font-size:14px';
+  const hint=document.createElement('p');hint.textContent="Choose an emoji for this child's profile. Your choice is saved with the profile.";hint.style.cssText='margin:0 0 16px;color:#65758a;font-size:14px';
   const grid=document.createElement('div');
   Object.assign(grid.style,{display:'grid',gridTemplateColumns:'repeat(6,minmax(0,1fr))',gap:'9px'});
   const close=()=>backdrop.remove();
