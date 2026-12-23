@@ -1,4 +1,4 @@
-import {DEFAULT,GROUPS,uid,createChild,fresh,normalize,sanitize,project,last} from './model.js';
+import {DEFAULT,GROUPS,CHILD_ICONS,uid,createChild,fresh,normalize,sanitize,project,last} from './model.js';
 import {createCloud} from './cloud.js';
 const $=id=>document.getElementById(id),KEY='fwb.family.v1';
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Number.isFinite(n)?n:0);
@@ -8,7 +8,57 @@ let state;try{state=normalize(JSON.parse(localStorage.getItem(KEY)));}catch{stat
 const child=()=>state.children.find(c=>c.id===state.activeChild)||state.children[0];const scenario=()=>child().scenarios.find(s=>s.id===child().activeScenario)||child().scenarios[0];const rows=()=>project(scenario().values);
 function persist(notify=true){try{localStorage.setItem(KEY,JSON.stringify(state));if(notify){dirty++;window.dispatchEvent(new Event('fwb:changed'));}}catch{$('backupStatus').textContent='Local device storage failed! Export your existing data immediately.';}}
 function replace(raw){const prepared=normalize(raw);state=prepared;persist(false);render();}
-function renderProfiles(){const box=$('profiles');box.replaceChildren();state.children.forEach((c,i)=>{const b=document.createElement('button');b.className='profile'+(c.id===state.activeChild?' active':'');b.type='button';b.setAttribute('aria-pressed',String(c.id===state.activeChild));b.innerHTML=`<span class="face">${['🌻','🚀','🌈','🦋','⭐','🌱'][i%6]}</span><strong>${esc(c.name)}</strong><small>${c.scenarios.length} plan(s)</small>`;b.onclick=()=>{state.activeChild=c.id;state.comparisonId='';persist();render();};box.append(b);});$('profileCount').textContent=`${state.children.length} profiles`;$('deleteChild').disabled=state.children.length===1;}
+function renderProfiles(){
+  const box=$('profiles');box.replaceChildren();
+  state.children.forEach((c,i)=>{
+    const b=document.createElement('button');
+    b.className='profile'+(c.id===state.activeChild?' active':'');
+    b.type='button';
+    b.setAttribute('aria-pressed',String(c.id===state.activeChild));
+    const face=document.createElement('span');
+    face.className='face face-edit';
+    face.textContent=c.icon||CHILD_ICONS[i%CHILD_ICONS.length];
+    face.title=`Change ${c.name}'s icon`;
+    face.setAttribute('role','button');
+    face.setAttribute('aria-label',`Change ${c.name}'s icon`);
+    face.tabIndex=0;
+    const openPicker=e=>{e.stopPropagation();showIconPicker(c.id);};
+    face.addEventListener('click',openPicker);
+    face.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPicker(e);}});
+    const name=document.createElement('strong');name.textContent=c.name;
+    const plans=document.createElement('small');plans.textContent=`${c.scenarios.length} plan(s)`;
+    b.append(face,name,plans);
+    b.onclick=()=>{state.activeChild=c.id;state.comparisonId='';persist();render();};
+    box.append(b);
+  });
+  $('profileCount').textContent=`${state.children.length} profiles`;
+  $('deleteChild').disabled=state.children.length===1;
+}
+function showIconPicker(childId){
+  const target=state.children.find(c=>c.id===childId);if(!target)return;
+  const backdrop=document.createElement('div');
+  Object.assign(backdrop.style,{position:'fixed',inset:'0',zIndex:'9999',background:'rgba(12,25,42,.58)',display:'grid',placeItems:'center',padding:'18px'});
+  const panel=document.createElement('section');
+  Object.assign(panel.style,{width:'min(440px,100%)',maxHeight:'85vh',overflowY:'auto',background:'#fff',color:'#172b43',borderRadius:'20px',padding:'22px',boxShadow:'0 20px 70px rgba(0,0,0,.25)'});
+  const heading=document.createElement('h2');heading.textContent=`Choose ${target.name}'s icon`;heading.style.margin='0 0 6px';
+  const hint=document.createElement('p');hint.textContent='Choose an emoji for this child's profile. Your choice is saved with the profile.';hint.style.cssText='margin:0 0 16px;color:#65758a;font-size:14px';
+  const grid=document.createElement('div');
+  Object.assign(grid.style,{display:'grid',gridTemplateColumns:'repeat(6,minmax(0,1fr))',gap:'9px'});
+  const close=()=>backdrop.remove();
+  CHILD_ICONS.forEach(icon=>{
+    const choice=document.createElement('button');choice.type='button';choice.textContent=icon;
+    choice.setAttribute('aria-label',`Choose ${icon}`);
+    Object.assign(choice.style,{fontSize:'27px',padding:'9px 2px',border:'1px solid #dbe4ed',borderRadius:'12px',background:target.icon===icon?'#e7f1fb':'#fff',cursor:'pointer'});
+    choice.onclick=()=>{target.icon=icon;persist();renderProfiles();close();};
+    grid.append(choice);
+  });
+  const actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:flex-end;gap:10px;margin-top:18px';
+  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';cancel.className='secondary';cancel.onclick=close;
+  actions.append(cancel);panel.append(heading,hint,grid,actions);backdrop.append(panel);
+  backdrop.addEventListener('click',e=>{if(e.target===backdrop)close();});
+  document.addEventListener('keydown',function onKey(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',onKey);}});
+  document.body.append(backdrop);
+}
 function renderFields(){const host=$('assumptions');host.replaceChildren();GROUPS.forEach(([title,fields])=>{const group=document.createElement('div');group.className='group';const h=document.createElement('h3');h.textContent=title;const grid=document.createElement('div');grid.className='field-grid';fields.forEach(([key,label,unit,min,max,step])=>{const wrap=document.createElement('label');wrap.textContent=label;const input=document.createElement('input');Object.assign(input,{type:'number',min:String(min),max:String(max),step:String(step),value:String(scenario().values[key]),inputMode:'decimal'});input.dataset.key=key;const small=document.createElement('small');small.className='unit';small.textContent=unit;wrap.append(input,small);grid.append(wrap);input.addEventListener('input',()=>{const n=input.valueAsNumber;if(input.value===''||!Number.isFinite(n)||!input.validity.valid)return;const next={...scenario().values,[key]:step===1?Math.round(n):n};if(next.currentAge>next.retirementAge){if(key==='currentAge')next.retirementAge=next.currentAge;else next.currentAge=next.retirementAge;}scenario().values=sanitize(next);persist();renderNumbers();renderChart();renderMilestones();renderComparison();if(key==='currentAge'||key==='retirementAge')for(const el of host.querySelectorAll('[data-key=currentAge],[data-key=retirementAge]'))el.value=scenario().values[el.dataset.key];});input.addEventListener('change',()=>renderFields());});group.append(h,grid);host.append(group);});}
 function renderNumbers(){const c=child(),p=scenario(),a=p.values,r=last(rows());$('childTitle').textContent=c.name+'’s future';$('scenarioName').textContent=p.name;$('total').textContent=money(r.balance);$('years').textContent=`At age ${a.retirementAge} · ${a.retirementAge-a.currentAge} years into the future`;$('contrib').textContent=money(r.contrib);$('earnings').textContent=money(r.earnings);$('real').textContent=money(r.real);$('insight').textContent=`✨ ${r.balance?Math.round(r.earnings/r.balance*100):0}% of the projected balance comes from investment growth. Today's purchasing power accounts for inflation.`;}
 function renderScenarios(){const a=$('scenarioSelect'),b=$('compareSelect');a.replaceChildren();b.replaceChildren();const blank=document.createElement('option');blank.value='';blank.textContent='Choose another scenario';b.append(blank);child().scenarios.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;a.append(o);if(s.id!==child().activeScenario){const o2=o.cloneNode(true);b.append(o2);}});a.value=child().activeScenario;if(!child().scenarios.some(s=>s.id===state.comparisonId&&s.id!==child().activeScenario))state.comparisonId='';b.value=state.comparisonId;$('deleteScenario').disabled=child().scenarios.length===1;renderComparison();}
