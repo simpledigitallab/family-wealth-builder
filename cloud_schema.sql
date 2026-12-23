@@ -4,7 +4,7 @@
 -- Supabase / PostgreSQL
 --
 -- Features:
---   * Automatic backup versioning
+--   * Versioned backups on explicit save
 --   * Historical backup preservation
 --   * Secure backup restoration
 --   * Optimistic concurrency protection

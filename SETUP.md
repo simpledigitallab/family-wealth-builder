@@ -41,9 +41,9 @@ Never use a service-role/secret key, database password, or a family backup in pu
 
 1. If your old children and scenarios appear, you can sign in directly. If not, use **Import JSON** with your original backup.
 2. Enter your email and a unique password, choose **Create account**. If the response says to verify email, follow that email and come back to **Sign in**.
-3. On first sign-in with no previously saved cloud data, the app creates cloud backup **version 1** using the new RPC. Look for a **Synced** status.
-4. On another device or your iPhone Home Screen app, sign in with the same account. It retrieves your cloud profile data. If that device has its own edited data, the app asks which copy to retain.
-5. Change a small assumption. After saving locally, the app attempts synchronization. On success, the history receives a new version if the stored JSON differed.
+3. Signing in does not create or upload a backup. If no cloud backup exists, the app tells you to click **Save changes** when you are ready to create version 1.
+4. On another device or your iPhone Home Screen app, sign in with the same account. It retrieves the cloud profile data when the device has only its untouched template. If that device has different plans, the app asks which copy to keep.
+5. Changes remain in memory until you click **Save changes**. The button saves the current plans on the device and, when online and signed in, uploads them only when substantive plan data differs. Switching profiles or scenarios does not create a cloud version by itself.
 6. Tap **Refresh history**, select a saved version, **Preview version**, then **Restore selected version** to restore. Restoring different content creates a new version, never deletes the older saved versions.
 7. If another device saved meanwhile, the server rejects stale-version changes, and the app requires you to sync and resolve. Never overwrite newer cloud data blindly.
 
@@ -52,7 +52,7 @@ Never use a service-role/secret key, database password, or a family backup in pu
 - The app shell is cached for offline use after a successful HTTPS load. Cloud sign-in, uploads and restores require connectivity.
 - The app stores profile data and its sign-in session in local browser storage and sends backup JSON via HTTPS to your Supabase project, not your GitHub repository.
 - Supabase uses owner-only RLS for reads, and authorized RPC for writes. It is **not end-to-end encrypted**: the project administrator/provider may still access the database contents.
-- Keep an independent JSON export. Cloud sync is a convenience, not a complete disaster recovery plan. The free project may pause when inactive. Also, conflicts result in choosing a complete copy, not merging individual scenarios.
+- Keep an independent JSON export. Manual cloud backups are a convenience, not a complete disaster recovery plan. The free project may pause when inactive. Also, conflicts result in choosing a complete copy, not merging individual scenarios.
 - The service worker does not cache private Supabase responses; they are outside the GitHub Pages origin.
 
 ## Calculations and default assumptions
