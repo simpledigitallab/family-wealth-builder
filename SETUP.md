@@ -34,7 +34,7 @@ Never use a service-role/secret key, database password, or a family backup in pu
 3. Upload the **contents** of the extracted folder to the repository **root**, including the `Services` folder containing `FamilyBackupService.js`, and use **Commit changes** to `main`.
 4. An old `cloud_schema.sql` can be replaced by the new one, and `styles.css` is the only stylesheet used. Remove obsolete old-version files (`app.js`, `cloud.js` from v2 gets replaced, `style.css` without the s) if they exist and are unused to avoid confusion. This package uses `main.js`, `model.js`, `cloud.js`, `supabase-rest.js`, `styles.css` and the supplied service module.
 5. In **Settings → Pages** set **Deploy from a branch**, `main`, `/ (root)` and save (or keep existing settings).
-6. Visit `https://YOUR-USERNAME.github.io/family-wealth-builder/` in Safari while connected to the internet. The new service worker uses a fresh cache name. If you still see an old app, close and reopen the site online.
+6. Visit `https://YOUR-USERNAME.github.io/family-wealth-builder/` in Safari while connected to the internet. The app checks for service-worker updates on launch and reloads once the new worker takes control. Updates require internet access; if Safari is offline during launch, it will check on a later launch.
 7. Check that `config.js` displays valid public project information, and check the sign-in section for any configuration error.
 
 ## 3. Log in and migrate existing plans

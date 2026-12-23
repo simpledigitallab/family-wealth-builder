@@ -86,5 +86,15 @@ function download(name,text,type){const blob=new Blob([text],{type}),url=URL.cre
 $('backupExport').onclick=()=>{download('family-wealth-builder-backup.json',JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2),'application/json');$('backupStatus').textContent='Backup downloaded. Save it privately.';};$('backupImport').onclick=()=>$('backupFile').click();$('backupFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>3e6)throw Error('File is too large');const next=normalize(JSON.parse(await file.text()));if(!confirm('Replace ALL profiles and scenarios on this device with this backup?'))return;state=next;persist();render();$('backupStatus').textContent='Backup imported into this session. Click Save changes to keep it on this device or in the cloud.';}catch(err){$('backupStatus').textContent='Import error: '+err.message;}};
 $('exportCSV').onclick=()=>{const csv='Age,Contributions,Earnings,Nominal,Today\r\n'+milestoneData().map(([age,r])=>[age,...(r?[r.contrib,r.earnings,r.balance,r.real].map(n=>n.toFixed(2)):['','','',''])].join(',')).join('\r\n');download('family-wealth-milestones.csv',csv,'text/csv');};
 function setNetwork(){$('network').textContent=navigator.onLine?'● Ready':'● Offline';}window.addEventListener('online',setNetwork);window.addEventListener('offline',setNetwork);setNetwork();
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));
+if('serviceWorker'in navigator){
+  const wasControlled=Boolean(navigator.serviceWorker.controller);let reloadedForUpdate=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(wasControlled&&!reloadedForUpdate){reloadedForUpdate=true;window.location.reload();}
+  });
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js',{scope:'./'})
+      .then(registration=>registration.update())
+      .catch(error=>console.error('App update check failed:',error));
+  });
+}
 render();const cloud=createCloud({get:()=>JSON.parse(JSON.stringify(state)),replace,saveLocal,isDirty:()=>dirty!==savedRevision,isDefault:()=>state.children.length===1&&state.children[0].name==='My child'&&state.children[0].scenarios.length===1&&JSON.stringify(state.children[0].scenarios[0].values)===JSON.stringify(DEFAULT),getRevision:()=>dirty});cloud.init();$('saveChanges').onclick=cloud.save;
