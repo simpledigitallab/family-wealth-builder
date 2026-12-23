@@ -9,6 +9,8 @@
 --   * Secure backup restoration
 --   * Optimistic concurrency protection
 --   * Atomic backup operations
+--   * Reuse of the lowest available version number after history pruning
+--   * Save-time ordering remains chronological when version numbers are reused
 --   * Row Level Security
 --   * Safe migration from original family_backups table
 --   * Restricted application permissions
@@ -335,7 +337,10 @@ BEGIN
     FOR UPDATE;
 
 
-    -- FIRST BACKUP.
+    -- Allocate the lowest unused positive version number. This lets users
+    -- prune history and reuse the resulting gaps instead of retaining a
+    -- permanently high counter. Include the current row in case its matching
+    -- history entry was removed.
 
     IF NOT FOUND THEN
 
@@ -343,6 +348,16 @@ BEGIN
             RAISE EXCEPTION
                 'Backup does not exist. Refresh before saving.';
         END IF;
+
+        v_new_version := 1;
+        WHILE EXISTS (
+            SELECT 1
+            FROM public.family_backup_versions h
+            WHERE h.user_id = v_user_id
+              AND h.backup_version = v_new_version
+        ) LOOP
+            v_new_version := v_new_version + 1;
+        END LOOP;
 
         INSERT INTO public.family_backups (
             user_id,
@@ -352,7 +367,7 @@ BEGIN
         VALUES (
             v_user_id,
             p_payload,
-            1
+            v_new_version
         );
 
         -- Preserve the initial version in history.
@@ -365,12 +380,12 @@ BEGIN
         )
         VALUES (
             v_user_id,
-            1,
+            v_new_version,
             p_payload,
             'backup'
         );
 
-        RETURN 1;
+        RETURN v_new_version;
 
     END IF;
 
@@ -395,9 +410,22 @@ BEGIN
     END IF;
 
 
-    -- Calculate the next version.
+    -- Reuse the lowest version not present in history or the current row.
 
-    v_new_version := v_current.backup_version + 1;
+    v_new_version := 1;
+    WHILE EXISTS (
+        SELECT 1
+        FROM public.family_backup_versions h
+        WHERE h.user_id = v_user_id
+          AND h.backup_version = v_new_version
+        UNION ALL
+        SELECT 1
+        FROM public.family_backups b
+        WHERE b.user_id = v_user_id
+          AND b.backup_version = v_new_version
+    ) LOOP
+        v_new_version := v_new_version + 1;
+    END LOOP;
 
 
     -- Update current backup.
@@ -524,10 +552,24 @@ BEGIN
     END IF;
 
 
-    -- Restoration ALWAYS creates a new version.
-    -- It never rewinds or deletes version history.
+    -- Restoration creates a new history entry using the lowest available
+    -- version number. The saved_at timestamp, not the version number, defines
+    -- chronological order when deleted version numbers are reused.
 
-    v_new_version := v_current.backup_version + 1;
+    v_new_version := 1;
+    WHILE EXISTS (
+        SELECT 1
+        FROM public.family_backup_versions h
+        WHERE h.user_id = v_user_id
+          AND h.backup_version = v_new_version
+        UNION ALL
+        SELECT 1
+        FROM public.family_backups b
+        WHERE b.user_id = v_user_id
+          AND b.backup_version = v_new_version
+    ) LOOP
+        v_new_version := v_new_version + 1;
+    END LOOP;
 
 
     -- Update the current backup.
@@ -605,13 +647,13 @@ COMMENT ON TABLE public.family_backups IS
 'Stores the latest family backup for each authenticated user.';
 
 COMMENT ON TABLE public.family_backup_versions IS
-'Immutable historical family backup versions, including restoration records.';
+'Historical family backup versions, including restoration records. Version numbers may be reused after rows are deleted; saved_at is the chronological ordering.';
 
 COMMENT ON FUNCTION public.save_family_backup(JSONB, BIGINT) IS
-'Creates or updates an authenticated user backup with version conflict protection.';
+'Creates or updates an authenticated user backup with version conflict protection and reuses the lowest available version number.';
 
 COMMENT ON FUNCTION public.restore_family_backup(BIGINT, BIGINT) IS
-'Restores an authenticated user historical backup without destroying backup history.';
+'Restores an authenticated user historical backup without deleting history and reuses the lowest available version number.';
 
 
 -- ================================================================

@@ -133,7 +133,7 @@ export async function getCurrentFamilyBackup(supabase) {
 
 
 /**
- * List historical backup versions for the signed-in user.
+ * List historical backup versions for the signed-in user, newest save first.
  * Payloads are omitted by default to keep the history listing lightweight.
  *
  * @returns {Promise<Array>} Historical version metadata.
@@ -146,7 +146,7 @@ export async function getFamilyBackupHistory(supabase) {
   const { data, error } = await supabase
     .from("family_backup_versions")
     .select("backup_version, saved_at, operation, restored_from_version")
-    .order("backup_version", { ascending: false });
+    .order("saved_at", { ascending: false });
 
   if (error) {
     throw new Error(`Could not retrieve backup history: ${error.message}`);

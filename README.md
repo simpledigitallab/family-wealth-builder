@@ -20,6 +20,7 @@ An installable, offline-first iPhone PWA with family investment projections, 14 
 - Sign-in loads existing cloud data when the device has only its untouched template. It never uploads or creates a new version by itself. If cloud and device data conflict, the app asks before replacing either copy.
 - The **Save changes** action calls `save_family_backup` using the expected cloud version. Restore calls `restore_family_backup` with a historical version and expected current version, then reloads and saves the restored payload on the device.
 - History remains intact following a restore. Saving unchanged plan data does not create a new cloud version.
+- After history entries are deleted, the SQL RPC reuses the lowest available positive version number. The history list is ordered by save timestamp, since version numbers can then be reused.
 - GitHub Pages hosts only application code. Supabase stores the private but **not end-to-end encrypted** data. Keep independent JSON exports.
 - App service worker caches only same-origin app resources, not your private Supabase responses.
 
