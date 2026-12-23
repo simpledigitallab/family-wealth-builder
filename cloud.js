@@ -186,6 +186,30 @@ export function createCloud(app){
    status('Save failed: '+e.message+'. Your previously saved device and cloud data were not replaced.','Error');
   }finally{running=false;}
  }
+ async function syncLatest(){
+  if(!user||!configured){status('Sign in before syncing the latest cloud backup.','Local only');return;}
+  if(!navigator.onLine){status('Offline. Connect to the internet before syncing the latest backup.','Offline');return;}
+  if(running){status('Another cloud operation is in progress. Try again when it finishes.','Busy');return;}
+  running=true;
+  status('Checking for the latest cloud backup…','Syncing');
+  try{
+   const remote=await loadRemote();
+   if(!remote){baseline=null;status('No cloud backup exists yet.','Not saved');await history();return;}
+   const remoteData=normalize(remote.payload);
+   const version=Number(remote.backup_version);
+   if(!Number.isSafeInteger(version)||version<1)throw Error('Unexpected cloud backup version.');
+   const unsaved=baseline?content()!==baseline.local:app.isDirty()&&!app.isDefault();
+   if(unsaved&&!confirm('This device has unsaved plan changes. Syncing latest will replace them with the current cloud backup. Continue?')){
+    status('Sync cancelled. Your device changes were kept.','Unsaved');
+    return;
+   }
+   if(snapshot()!==JSON.stringify(remoteData))app.replace(remoteData);
+   storeBaseline(version,remoteData);
+   status(`Synced the latest cloud backup, version ${version}.`,'Synced');
+   await history();
+  }catch(e){status('Sync failed: '+e.message+'. Your current device copy was kept.','Error');}
+  finally{running=false;}
+ }
  async function login(kind){
   if(!configured)return;
   const email=$('email').value.trim(),password=$('password').value;
@@ -256,7 +280,7 @@ export function createCloud(app){
   $('loginForm').onsubmit=e=>{e.preventDefault();login('login');};
   $('register').onclick=()=>login('signup');
   $('logout').onclick=logout;
-  $('refreshHistory').onclick=history;
+  $('syncLatest').onclick=syncLatest;
   $('previewVersion').onclick=preview;
   $('restoreVersion').onclick=restore;
   client.auth.getSession().then(async({data,error})=>{
@@ -269,5 +293,5 @@ export function createCloud(app){
    }else show();
   });
  }
- return{init,save};
+ return{init,save,syncLatest};
 }

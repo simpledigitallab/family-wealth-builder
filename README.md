@@ -19,6 +19,7 @@ An installable, offline-first iPhone PWA with family investment projections, 14 
 - Changes stay in memory until **Save changes** is clicked. Saving stores the current plans on the device and, when signed in and online, saves a cloud version only when substantive plan data differs. Profile/scenario selection alone does not create a cloud version.
 - Sign-in loads existing cloud data when the device has only its untouched template. It never uploads or creates a new version by itself. If cloud and device data conflict, the app asks before replacing either copy.
 - The **Save changes** action calls `save_family_backup` using the expected cloud version. Restore calls `restore_family_backup` with a historical version and expected current version, then reloads and saves the restored payload on the device.
+- **Sync latest** fetches and applies the current cloud backup on demand, then refreshes the history list. If the device has unsaved plan changes, it asks before replacing them.
 - History remains intact following a restore. Saving unchanged plan data does not create a new cloud version.
 - After history entries are deleted, the SQL RPC reuses the lowest available positive version number. The history list is ordered by save timestamp, since version numbers can then be reused.
 - GitHub Pages hosts only application code. Supabase stores the private but **not end-to-end encrypted** data. Keep independent JSON exports.

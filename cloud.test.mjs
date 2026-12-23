@@ -17,14 +17,15 @@ function installBrowser(remote){
   setItem:(key,value)=>values.set(key,String(value)),
   removeItem:key=>values.delete(key)
  };
- const ids=['cloudStatus','syncBadge','loginForm','accountLive','historyBlock','emailLabel','unconfigured','historySelect','restoreVersion','previewVersion','historyPreview','email','password','register','logout','refreshHistory','saveChanges'];
+ const ids=['cloudStatus','syncBadge','loginForm','accountLive','historyBlock','emailLabel','unconfigured','historySelect','restoreVersion','previewVersion','historyPreview','email','password','register','logout','syncLatest','saveChanges'];
  const elements=Object.fromEntries(ids.map(id=>[id,{hidden:false,textContent:'',value:'',disabled:false,append(){},replaceChildren(){}}]));
  const listeners={};
  globalThis.localStorage=storage;
  Object.defineProperty(globalThis,'navigator',{value:{onLine:true},configurable:true});
  globalThis.window={FWB_CONFIG:{url,publishableKey:'test-publishable-key'},addEventListener:(name,fn)=>{listeners[name]=fn;}};
  globalThis.document={getElementById:id=>elements[id],createElement:()=>({})};
- globalThis.confirm=()=>true;
+ let confirmResult=true;
+ globalThis.confirm=()=>confirmResult;
  let writes=0,version=remote?.backup_version??0;
  globalThis.fetch=async(address,options={})=>{
   const parsed=new URL(address);
@@ -40,7 +41,7 @@ function installBrowser(remote){
   throw Error(`Unexpected request: ${parsed.pathname}`);
  };
  function reply(data){return{ok:true,status:200,text:async()=>JSON.stringify(data)};}
- return{elements,listeners,getWrites:()=>writes,getRemote:()=>remote};
+ return{elements,listeners,getWrites:()=>writes,getRemote:()=>remote,setRemote:value=>{remote=structuredClone(value);version=remote?.backup_version??0;},setConfirm:value=>{confirmResult=value;}};
 }
 
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
@@ -94,4 +95,32 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
  assert.equal(env.getWrites(),1,'the explicit save creates the initial cloud backup');
 }
 
-console.log('PASS: manual cloud saves, no-op profile changes, and sign-in without automatic backups');
+{
+ const initial=fresh();
+ const env=installBrowser({payload:initial,backup_version:7});
+ let state=structuredClone(initial),dirty=false;
+ const app={get:()=>state,replace:raw=>{state=structuredClone(raw);dirty=false;},saveLocal:()=>true,isDirty:()=>dirty,isDefault:()=>false};
+ const cloud=createCloud(app);
+ cloud.init();
+ await tick();
+ const latest=structuredClone(initial);
+ latest.children.push(createChild('Synced child'));
+ env.setRemote({payload:latest,backup_version:8});
+ await env.elements.syncLatest.onclick();
+ assert.equal(state.children.length,2,'Sync latest applies a newer cloud profile to the app');
+ assert.match(env.elements.cloudStatus.textContent,/version 8/);
+ const newest=structuredClone(latest);
+ newest.children.push(createChild('Another child'));
+ env.setRemote({payload:newest,backup_version:9});
+ state.children[0].name='Unsaved local edit';
+ dirty=true;
+ env.setConfirm(false);
+ await env.elements.syncLatest.onclick();
+ assert.equal(state.children.length,2,'declining replacement preserves unsaved device changes');
+ assert.equal(state.children[0].name,'Unsaved local edit');
+ env.setConfirm(true);
+ await env.elements.syncLatest.onclick();
+ assert.equal(state.children.length,3,'confirming replacement applies the latest cloud data');
+}
+
+console.log('PASS: manual saves, Sync latest, no-op profile changes, and sign-in without automatic backups');

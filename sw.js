@@ -1,4 +1,4 @@
-const CACHE='family-wealth-builder-v3-2-manual-save-1';
+const CACHE='family-wealth-builder-v3-2-sync-latest-1';
 const FILES=['./','./index.html','./styles.css','./main.js','./model.js','./cloud.js','./supabase-rest.js','./config.js','./Services/FamilyBackupService.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(Promise.all([caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))),self.clients.claim()])));

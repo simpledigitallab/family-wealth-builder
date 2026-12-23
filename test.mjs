@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
-import {DEFAULT,createChild,fresh,normalize,project,last} from './model.js';
+import {DEFAULT,createChild,fresh,normalize,project,last,sanitize} from './model.js';
 import {saveFamilyBackup,restoreFamilyBackup,getCurrentFamilyBackup,getFamilyBackupHistory,getFamilyBackupVersion} from './Services/FamilyBackupService.js';
 assert.equal(last(project(DEFAULT)).age,65);
 const base=last(project(DEFAULT));assert.ok(base.balance>base.contrib);assert.ok(base.real<base.balance);
+const lowerRetirement=sanitize({...DEFAULT,retirementAge:8});assert.equal(lowerRetirement.currentAge,DEFAULT.currentAge);assert.equal(lowerRetirement.retirementAge,DEFAULT.currentAge);
+const higherCurrent=sanitize({...DEFAULT,currentAge:70});assert.equal(higherCurrent.currentAge,70);assert.equal(higherCurrent.retirementAge,70);
+const otherAssumption=sanitize({...DEFAULT,birthdayStartAge:45});assert.equal(otherAssumption.currentAge,DEFAULT.currentAge);assert.equal(otherAssumption.retirementAge,DEFAULT.retirementAge);
 const gift=project({...DEFAULT,currentAge:10,retirementAge:13,annualReturn:0,employmentAge:90,birthdayAmount:100});assert.deepEqual(gift.map(r=>r.balance),[0,100,200,300]);
 let s=fresh();for(let i=0;i<6;i++)s.children.push(createChild('Kid '+i));assert.equal(normalize(s).children.length,7);
 let history=[{backup_version:1,saved_at:'2026-01-01',operation:'backup'}],historyOrder='';

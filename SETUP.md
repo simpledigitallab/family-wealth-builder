@@ -45,8 +45,9 @@ Never use a service-role/secret key, database password, or a family backup in pu
 4. On another device or your iPhone Home Screen app, sign in with the same account. It retrieves the cloud profile data when the device has only its untouched template. If that device has different plans, the app asks which copy to keep.
 5. Changes remain in memory until you click **Save changes**. The button saves the current plans on the device and, when online and signed in, uploads them only when substantive plan data differs. Switching profiles or scenarios does not create a cloud version by itself.
 6. If you delete historical rows in Supabase, later saves reuse the lowest available version number (for example, deleting versions 2–41 allows the next save to use version 2). The app lists history newest-first by save time, not by version number.
-7. Tap **Refresh history**, select a saved version, **Preview version**, then **Restore selected version** to restore. Restoring different content creates a new version, never deletes the older saved versions.
-8. If another device saved meanwhile, the server rejects stale-version changes, and the app requires you to sync and resolve. Never overwrite newer cloud data blindly.
+7. Use **Sync latest** to download and apply the current cloud backup on this device; it also refreshes the history list. If the device has unsaved plan changes, confirm before replacing them.
+8. Select a saved version, **Preview version**, then **Restore selected version** to restore. Restoring different content creates a new version, never deletes the older saved versions.
+9. If another device saved meanwhile, the server rejects stale-version changes, and the app requires you to sync and resolve. Never overwrite newer cloud data blindly.
 
 ## Offline and privacy
 
